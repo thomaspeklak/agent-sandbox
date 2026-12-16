@@ -8,13 +8,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- Stop `ags update-image` from reusing nameless intermediate images left by earlier builds as image components. These leftovers inherit the build foundation's labels, so an image without a recorded foundation (for example a new per-project image) could build on one, and after a failed Rust build every retry stacked another toolchain copy on top.
-- Let Rust updates in `ags update-image` copy a seeded toolchain when overlayfs rejects renaming it ("Invalid cross-device link").
+- Stop `ags update-image` from building on nameless intermediate images left by earlier builds. These leftovers carry the build foundation's labels, so an image without a recorded foundation (for example a new per-project image) could build on one, and after a failed Rust build every retry stacked another Rust toolchain on top. An image already built on a leftover keeps it until you run `ags update-image --rebase` once; `podman image prune` then reclaims the leftover images.
+- Let `ags update-image` update a Rust toolchain seeded from the previous image on overlayfs, where rustup failed with "Invalid cross-device link".
 - Accept the version formats printed by OpenCode v2 when `ags update-agents` installs or updates OpenCode, and show the actual output when the check fails.
-
-### Upgrade notes
-
-- Upgrade the host AGS executable, then run `ags update-image`; the Rust and Glimpse artifacts are rebuilt once. An image already built on a leftover foundation keeps it until `ags update-image --rebase`; `podman image prune` then reclaims the leftover images.
 
 ## [0.28.0] - 2026-10-29
 
