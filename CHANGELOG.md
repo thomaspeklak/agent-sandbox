@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop `ags update-image` from reusing nameless intermediate images left by earlier builds as components. Such leftovers inherit the build foundation's labels, so an image without a recorded foundation (for example a new per-project image) could pick one up, and after a failed Rust build every retry stacked another toolchain copy on top. Run `ags update-image --rebase` once for an image that already did; `podman image prune` then reclaims the leftovers.
+
 ## [0.28.0] - 2026-10-29
 
 ### Added

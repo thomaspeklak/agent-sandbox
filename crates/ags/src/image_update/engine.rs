@@ -28,6 +28,8 @@ pub struct ImageInfo {
     pub os: String,
     pub arch: String,
     pub labels: BTreeMap<String, String>,
+    /// Names (`RepoTags`); empty for nameless build leftovers.
+    pub names: Vec<String>,
 }
 
 impl ImageInfo {
@@ -36,6 +38,15 @@ impl ImageInfo {
         self.labels.get(LABEL_COMPONENT).map(String::as_str) == Some(component)
             && self.labels.get(LABEL_KEY).map(String::as_str) == Some(key)
             && platform.matches_image(&self.os, &self.arch)
+    }
+
+    /// [`Self::is_component`] for an image that also has a name. AGS holds
+    /// every component it builds or reuses under a name, while the nameless
+    /// intermediate images of a `--layers` build inherit the labels of their
+    /// stage's base image: a label match alone can be a foundation with another
+    /// recipe's layers on top.
+    pub fn is_named_component(&self, component: &str, key: &str, platform: &Platform) -> bool {
+        !self.names.is_empty() && self.is_component(component, key, platform)
     }
 }
 
@@ -142,6 +153,8 @@ pub fn parse_inspect(stdout: &[u8]) -> Result<ImageInfo, ImageUpdateError> {
         architecture: String,
         #[serde(default)]
         labels: Option<BTreeMap<String, String>>,
+        #[serde(default)]
+        repo_tags: Option<Vec<String>>,
     }
     let mut images: Vec<Inspect> = serde_json::from_slice(stdout)
         .map_err(|error| ImageUpdateError::podman("podman image inspect", error))?;
@@ -158,6 +171,7 @@ pub fn parse_inspect(stdout: &[u8]) -> Result<ImageInfo, ImageUpdateError> {
         os: image.os,
         arch: image.architecture,
         labels: image.labels.unwrap_or_default(),
+        names: image.repo_tags.unwrap_or_default(),
     })
 }
 

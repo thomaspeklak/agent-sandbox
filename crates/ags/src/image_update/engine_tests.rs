@@ -44,8 +44,35 @@ fn parses_image_inspection() {
 fn inspection_tolerates_null_labels_but_not_ambiguity() {
     let unlabeled = parse_inspect(br#"[{"Id": "abc", "Labels": null}]"#).unwrap();
     assert!(unlabeled.labels.is_empty());
+    assert!(unlabeled.names.is_empty());
     assert!(parse_inspect(b"[]").is_err());
     assert!(parse_inspect(br#"[{"Id": "a"}, {"Id": "b"}]"#).is_err());
+}
+
+#[test]
+fn only_named_images_are_reusable_components() {
+    let platform = Platform::from_podman("linux", "amd64").unwrap();
+    let inspect = |tags: &str| {
+        let json = format!(
+            r#"[{{"Id": "abc", "Os": "linux", "Architecture": "amd64", "RepoTags": {tags},
+                "Labels": {{"io.ags.image.component": "foundation",
+                "io.ags.image.key": "foundation-k"}}}}]"#
+        );
+        parse_inspect(json.as_bytes()).unwrap()
+    };
+    // A work-stage leftover inherits the foundation's labels but has no name.
+    for tags in ["[]", "null"] {
+        let leftover = inspect(tags);
+        assert!(leftover.is_component("foundation", "foundation-k", &platform));
+        assert!(!leftover.is_named_component("foundation", "foundation-k", &platform));
+    }
+    let held = inspect(r#"["localhost/ags-build-0123456789abcdef/foundation:current"]"#);
+    assert_eq!(
+        held.names,
+        ["localhost/ags-build-0123456789abcdef/foundation:current"]
+    );
+    assert!(held.is_named_component("foundation", "foundation-k", &platform));
+    assert!(!held.is_named_component("rust", "foundation-k", &platform));
 }
 
 #[test]

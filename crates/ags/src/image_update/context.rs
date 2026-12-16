@@ -117,6 +117,8 @@ pub fn component_tag(output_id: &str, component: &str, which: TagKind) -> String
 
 /// Find a valid local image for `component`/`key`, preferring the recorded
 /// ID. Recorded IDs are re-inspected: state alone never proves an image exists.
+/// Any other image must also have a name, because nameless leftovers of earlier
+/// builds carry the labels of the image their build stage started from.
 pub fn find_component(
     component: &str,
     key: &str,
@@ -131,7 +133,7 @@ pub fn find_component(
     }
     for id in engine::images_with_key(key)? {
         if let Some(info) = engine::inspect(&id)?
-            && info.is_component(component, key, platform)
+            && info.is_named_component(component, key, platform)
         {
             return Ok(Some(info.id));
         }
